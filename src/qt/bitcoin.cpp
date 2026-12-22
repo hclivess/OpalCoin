@@ -5,9 +5,9 @@
 #include "clientmodel.h"
 #include "walletmodel.h"
 #include "optionsmodel.h"
-#include "messagemodel.h"
 #include "guiutil.h"
 #include "guiconstants.h"
+#include "thememanager.h"
 
 #include "init.h"
 #include "util.h"
@@ -99,17 +99,6 @@ static void handleRunawayException(std::exception *e)
     exit(1);
 }
 
-int syncthing()
-{
-    #ifdef __APPLE__
-    system("~/Library/Application*Support/opalcoin/syncthing &");
-    #elif _WIN32
-    system("C:\\Program Files\\syncthing.exe &");
-    #elif __linux
-    system("~/.opalcoin/syncthing &");
-    #endif
-}
-
 #ifndef BITCOIN_QT_TEST
 int main(int argc, char *argv[])
 {
@@ -125,6 +114,10 @@ int main(int argc, char *argv[])
 #endif
 
     Q_INIT_RESOURCE(bitcoin);
+
+    // High-DPI scaling must be enabled before the QApplication is constructed.
+    ThemeManager::applyHighDpiSettings();
+
     QApplication app(argc, argv);
 
     // Do this early as we don't want to bother initializing if we are just calling IPC
@@ -158,6 +151,10 @@ int main(int argc, char *argv[])
         app.setApplicationName("Opalcoin-Qt-testnet");
     else
         app.setApplicationName("Opalcoin-Qt");
+
+    // Apply the modern look-and-feel (style + palette + stylesheet). Reads the
+    // -uitheme option (light/dark/native) from the command line or config file.
+    ThemeManager::applyTheme(app, ThemeManager::configuredTheme());
 
     // ... then GUI settings:
     OptionsModel optionsModel;
@@ -204,9 +201,6 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-
-    syncthing();
-
     QSplashScreen splash(QPixmap(":/images/splash"), 0);
     if (GetBoolArg("-splash", true) && !GetBoolArg("-min"))
     {
@@ -246,11 +240,9 @@ int main(int argc, char *argv[])
 
                 ClientModel clientModel(&optionsModel);
                 WalletModel walletModel(pwalletMain, &optionsModel);
-                MessageModel messageModel(pwalletMain, &walletModel);
 
                 window.setClientModel(&clientModel);
                 window.setWalletModel(&walletModel);
-                window.setMessageModel(&messageModel);
 
                 // If -min option passed, start window minimized.
                 if(GetBoolArg("-min"))
@@ -271,7 +263,6 @@ int main(int argc, char *argv[])
                 window.hide();
                 window.setClientModel(0);
                 window.setWalletModel(0);
-                window.setMessageModel(0);
                 guiref = 0;
             }
             // Shutdown the core and its threads, but don't exit Bitcoin-Qt here

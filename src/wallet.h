@@ -21,7 +21,7 @@
 #include "util.h"
 #include "walletdb.h"
 #include "stealth.h"
-#include "smessage.h"
+#include "secmsgcrypter.h"
 
 extern bool fWalletUnlockStakingOnly;
 extern bool fConfChange;
